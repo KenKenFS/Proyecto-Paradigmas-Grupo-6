@@ -6,6 +6,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn((_db, nombre) => ({ nombre })),
   doc: vi.fn((_db, nombre, id) => ({ nombre, id })),
+  query: vi.fn((ref, ...condiciones) => ({ ...ref, condiciones })),
+  orderBy: vi.fn((campo) => ({ orderBy: campo })),
   getDocs: vi.fn(),
   addDoc: vi.fn(async () => ({ id: 'nuevo' })),
   updateDoc: vi.fn(async () => {}),
@@ -34,6 +36,12 @@ describe('repositorio de Firestore', () => {
     expect(tareas).toEqual([
       { id: 't1', titulo: 'A', descripcion: '', fechaEntrega: '2026-11-20', prioridad: 'alta', estado: 'pendiente', categoriaId: 'c1' },
     ])
+  })
+
+  it('consulta las tareas ordenadas por fecha de entrega (consulta declarativa)', async () => {
+    firestore.getDocs.mockResolvedValueOnce({ docs: [] })
+    await repo.obtenerTareas()
+    expect(firestore.getDocs).toHaveBeenCalledWith({ nombre: 'tareas', condiciones: [{ orderBy: 'fechaEntrega' }] })
   })
 
   it('devuelve las categorías ordenadas por nombre', async () => {
