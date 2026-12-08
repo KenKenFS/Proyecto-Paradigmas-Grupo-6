@@ -1,6 +1,7 @@
 // Integrante 1 - Lista de tareas con acciones: completar, editar y eliminar.
 // La lista solo muestra los datos y avisa qué botón se presionó; las operaciones
 // las hace TareaService (a través de las funciones que recibe por props).
+import { Tarea } from '../models/Tarea'
 import './Tareas.css'
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -16,7 +17,6 @@ function TaskList({ tareas, categorias, hoy, alCambiarEstado, alEditar, alElimin
     if (a.estado !== b.estado) return a.estado === 'completada' ? 1 : -1
     return a.fechaEntrega.localeCompare(b.fechaEntrega)
   })
-  const categoriaDe = (id) => categorias.find((c) => c.id === id)
 
   async function cambiarEstado(tarea) {
     const resultado = await alCambiarEstado(tarea.id)
@@ -40,9 +40,12 @@ function TaskList({ tareas, categorias, hoy, alCambiarEstado, alEditar, alElimin
 
       <ul className="lista">
         {ordenadas.map((t) => {
-          const completada = t.estado === 'completada'
-          const vencida = !completada && t.fechaEntrega < hoy
-          const cat = categoriaDe(t.categoriaId)
+          // Las reglas "esta completada", "esta vencida" y "a que categoria
+          // pertenece" las decide la clase Tarea (Integrante 2, orientado a objetos).
+          const tarea = new Tarea(t)
+          const completada = tarea.estaCompletada()
+          const vencida = tarea.estaVencida(hoy)
+          const cat = categorias.find((c) => tarea.perteneceA(c))
           return (
             <li key={t.id} className="lista__item">
               <input

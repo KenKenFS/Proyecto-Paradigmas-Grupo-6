@@ -7,6 +7,7 @@ import interactionPlugin from '@fullcalendar/interaction'
 import esLocale from '@fullcalendar/core/locales/es'
 import { tareasAEventos } from '../funcional/tareasAEventos'
 import { formatearFecha } from '../data/tareasEjemplo'
+import { Tarea } from '../models/Tarea'
 
 const NOMBRE_ESTADO = { pendiente: 'Pendiente', completada: 'Completada' }
 
@@ -23,7 +24,6 @@ function Calendario({ tareas, categorias, hoy }) {
   const [seleccion, setSeleccion] = useState(hoy)
   const eventos = useMemo(() => tareasAEventos(tareas, hoy), [tareas, hoy])
   const delDia = tareas.filter((t) => t.fechaEntrega === seleccion)
-  const categoriaDe = (id) => categorias.find((c) => c.id === id)
 
   return (
     <div className="calendario">
@@ -78,13 +78,15 @@ function Calendario({ tareas, categorias, hoy }) {
         ) : (
           <ul className="lista">
             {delDia.map((t) => {
-              const cat = categoriaDe(t.categoriaId)
-              const vencida = t.estado !== 'completada' && t.fechaEntrega < hoy
+              // Reglas de la clase Tarea (orientado a objetos).
+              const tarea = new Tarea(t)
+              const cat = categorias.find((c) => tarea.perteneceA(c))
+              const vencida = tarea.estaVencida(hoy)
               return (
                 <li key={t.id} className="detalle">
                   <div className="detalle__fila">
                     <span className="punto" style={{ background: cat?.color }} aria-hidden="true" />
-                    <strong className={t.estado === 'completada' ? 'tachado' : ''}>{t.titulo}</strong>
+                    <strong className={tarea.estaCompletada() ? 'tachado' : ''}>{t.titulo}</strong>
                   </div>
                   {t.descripcion && <p className="detalle__desc">{t.descripcion}</p>}
                   <div className="detalle__etiquetas">

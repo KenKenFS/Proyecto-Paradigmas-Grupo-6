@@ -7,7 +7,7 @@
 //
 // Tiene los mismos metodos que data/repositorioMemoria.js, por eso TareaService
 // y CategoriaService funcionan igual con cualquiera de los dos.
-import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, getDocs, orderBy, query, updateDoc } from 'firebase/firestore'
 import { Tarea } from '../models/Tarea'
 import { Categoria } from '../models/Categoria'
 
@@ -15,10 +15,15 @@ export function crearRepositorioFirestore(db) {
   const tareasRef = collection(db, 'tareas')
   const categoriasRef = collection(db, 'categorias')
 
+  // Consulta declarativa: se indica QUE datos se quieren (las tareas ordenadas
+  // por fecha de entrega) y Firestore decide COMO obtenerlos. Como la fecha se
+  // guarda como texto AAAA-MM-DD, el orden de texto es el orden cronologico.
+  const tareasPorFecha = query(tareasRef, orderBy('fechaEntrega'))
+
   return {
     // ---------- Tareas ----------
     async obtenerTareas() {
-      const resultado = await getDocs(tareasRef)
+      const resultado = await getDocs(tareasPorFecha)
       return resultado.docs.map((d) => Tarea.desdeFirestore(d.id, d.data()).aObjeto())
     },
     async guardarTarea(datos) {
@@ -33,6 +38,8 @@ export function crearRepositorioFirestore(db) {
     },
 
     // ---------- Categorias ----------
+    // Las categorias se ordenan en JavaScript con localeCompare('es') y no con
+    // orderBy: Firestore ordena por bytes, asi que "Ética" quedaria despues de "Zoología".
     async obtenerCategorias() {
       const resultado = await getDocs(categoriasRef)
       return resultado.docs
